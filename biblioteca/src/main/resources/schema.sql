@@ -1,0 +1,13 @@
+CREATE TABLE IF NOT EXISTS autores (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    nombre VARCHAR(150) NOT NULL
+);
+
+CREATE TABLE IF NOT EXISTS libros (
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
+    titulo VARCHAR(200) NOT NULL,
+    seccion VARCHAR(20) NOT NULL,
+    autor_id BIGINT NOT NULL,
+    CONSTRAINT fk_libros_autor FOREIGN KEY (autor_id) REFERENCES autores (id)
+);
+

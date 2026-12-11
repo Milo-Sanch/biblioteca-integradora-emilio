@@ -1,0 +1,357 @@
+{
+  "info": {
+    "name": "Biblioteca Integradora",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "apiUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "multasUrl",
+      "value": "http://localhost:8081"
+    },
+    {
+      "key": "usuario",
+      "value": "emilio"
+    },
+    {
+      "key": "contrasena",
+      "value": "biblioteca-demo"
+    }
+  ],
+  "item": [
+    {
+      "name": "Lista de libros",
+      "request": {
+        "method": "GET",
+        "url": "{{apiUrl}}/libros"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Libro por ID y tarifa",
+      "request": {
+        "method": "GET",
+        "url": "{{apiUrl}}/libros/1"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Importe correcto', function () {",
+              "    pm.expect(pm.response.json().multaPorDia).to.eql(3);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Libro inexistente",
+      "request": {
+        "method": "GET",
+        "url": "{{apiUrl}}/libros/9007199254740991"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Libros de un autor",
+      "request": {
+        "method": "GET",
+        "url": "{{apiUrl}}/autores/1/libros"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Autores con sus libros",
+      "request": {
+        "method": "GET",
+        "url": "{{apiUrl}}/autores"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Autor inexistente",
+      "request": {
+        "method": "GET",
+        "url": "{{apiUrl}}/autores/9007199254740991/libros"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 404', function () {",
+              "    pm.response.to.have.status(404);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Alta sin credenciales",
+      "request": {
+        "method": "POST",
+        "url": "{{apiUrl}}/libros",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titulo\": \"Casa tomada\",\n  \"seccion\": \"GENERAL\",\n  \"autorId\": 3\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Alta con credenciales incorrectas",
+      "request": {
+        "method": "POST",
+        "url": "{{apiUrl}}/libros",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{usuario}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "incorrecta",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titulo\": \"Casa tomada\",\n  \"seccion\": \"GENERAL\",\n  \"autorId\": 3\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 401', function () {",
+              "    pm.response.to.have.status(401);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Alta con credenciales correctas",
+      "request": {
+        "method": "POST",
+        "url": "{{apiUrl}}/libros",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{usuario}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{contrasena}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titulo\": \"Casa tomada\",\n  \"seccion\": \"GENERAL\",\n  \"autorId\": 3\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 201', function () {",
+              "    pm.response.to.have.status(201);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Alta sin título",
+      "request": {
+        "method": "POST",
+        "url": "{{apiUrl}}/libros",
+        "auth": {
+          "type": "basic",
+          "basic": [
+            {
+              "key": "username",
+              "value": "{{usuario}}",
+              "type": "string"
+            },
+            {
+              "key": "password",
+              "value": "{{contrasena}}",
+              "type": "string"
+            }
+          ]
+        },
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"titulo\": \"\",\n  \"seccion\": \"GENERAL\",\n  \"autorId\": 3\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 400', function () {",
+              "    pm.response.to.have.status(400);",
+              "});"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Multa de Infantil por tres días",
+      "request": {
+        "method": "GET",
+        "url": "{{multasUrl}}/multas?seccion=INFANTIL&dias=3"
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 200', function () {",
+              "    pm.response.to.have.status(200);",
+              "});",
+              "pm.test('Importe correcto', function () {",
+              "    pm.expect(pm.response.json()).to.eql({ multaPorDia: 3, multaTotal: 9 });",
+              "});"
+            ]
+          }
+        }
+      ]
+    }
+  ]
+}

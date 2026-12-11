@@ -1,0 +1,9 @@
+.env
+.env.*
+!.env.example
+**/token.txt
+**/credenciales.txt
+**/target/
+.idea/
+*.iml
+
