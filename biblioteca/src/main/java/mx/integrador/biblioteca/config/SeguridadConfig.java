@@ -34,7 +34,7 @@ public class SeguridadConfig {
     PasswordEncoder codificador() {
         return PasswordEncoderFactories.createDelegatingPasswordEncoder();
     }
-F
+
     @Bean
     UserDetailsService usuario(
             @Value("${biblioteca.api.usuario}") String usuario,
