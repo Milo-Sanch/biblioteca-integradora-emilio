@@ -1,65 +1,55 @@
 # Proyecto integrador de biblioteca
 
-Puedes consultar libros y autores desde el navegador o desde Telegram. El bot envía las consultas a Biblioteca. Biblioteca lee los datos de MySQL y le pide a Multas la tarifa diaria de cada sección.
+Este proyecto sirve para consultar libros y autores y registrar libros desde Telegram. Tiene tres partes:
 
-| Qué quieres abrir | Dónde |
+- `biblioteca/` guarda los libros y autores en MySQL. Está hecho con Spring Boot.
+- `multas/` calcula cuánto se cobra por atraso según la sección y los días.
+- `bot/` recibe los comandos de Telegram y se los manda a la API de Biblioteca.
+
+## Servicios en Railway
+
+- [Biblioteca](https://biblioteca-production-bdba7772.up.railway.app/libros)
+- [Multas](https://multas-production-978b0293.up.railway.app/multas?seccion=INFANTIL&dias=3)
+- Bot de Telegram [@Emilio4a_Bot](https://t.me/Emilio4a_Bot)
+
+## API de Biblioteca
+
+| Petición | Para qué sirve |
 | --- | --- |
-| Biblioteca | [Ver los libros](https://biblioteca-production-bdba7772.up.railway.app/libros) |
-| Multas | [Calcular una multa de tres días](https://multas-production-978b0293.up.railway.app/multas?seccion=INFANTIL&dias=3) |
-| Telegram | [@Emilio4a_Bot](https://t.me/Emilio4a_Bot) |
+| `GET /libros` | Ver todos los libros. |
+| `GET /libros/1` | Buscar el libro con ID 1. Si el ID no existe, devuelve `404`. |
+| `GET /autores` | Ver los autores y sus libros. |
+| `GET /autores/1/libros` | Ver los libros del autor 1. |
+| `POST /libros` | Registrar un libro. Si se guarda, devuelve `201`. |
 
-## 1. Servicio principal
+Los GET son públicos. Para el POST usa **Basic Auth**. Las credenciales de prueba en local son `emilio` y `biblioteca-demo`. En Railway se usan los valores que se configuraron en `API_USER` y `API_PASSWORD`.
 
-En `biblioteca/` está la API de Spring Boot. Cada libro tiene un `autor_id` en MySQL. Varios libros pueden guardar el mismo ID de autor.
-
-| Solicitud | Qué devuelve |
-| --- | --- |
-| `GET /libros` | El catálogo con HTTP `200` |
-| `GET /libros/1` | El libro con HTTP `200`, o `404` si el ID no existe |
-| `GET /autores` | Los autores con sus libros, incluso si tienen una lista vacía |
-| `GET /autores/1/libros` | Los libros del autor con HTTP `200`, o `404` si no existe el autor |
-| `POST /libros` | HTTP `201` si se guarda, `400` si los datos son inválidos o `401` si faltan credenciales válidas |
-
-Envía el cuerpo del POST como JSON. Puedes probar con este ejemplo.
+Ejemplo de JSON para registrar *Bestiario* de Julio Cortázar:
 
 ```json
 {
-  "titulo": "El Resplandor",
+  "titulo": "Bestiario",
   "seccion": "GENERAL",
   "autorId": 3
 }
 ```
 
-## 2. Basic Auth
+## Multas por sección
 
-Puedes consultar los GET sin iniciar sesión. Para crear un libro, abre la pestaña **Authorization** de Postman, elige **Basic Auth** y llena los dos campos.
-
-| Credenciales de prueba local | Valor |
-| --- | --- |
-| Usuario | `emilio` |
-| Contraseña | `biblioteca-demo` |
-
-En Railway, el usuario y la contraseña se configuran en las variables `API_USER` y `API_PASSWORD` de Biblioteca.
-
-
-## 3. Servicio auxiliar de multas
-
-En `multas/` está el servicio de Spring Boot que calcula las multas. Su única ruta es `GET /multas?seccion=INFANTIL&dias=3`. Devuelve la tarifa diaria y el total. Si recibe una sección desconocida o días negativos, responde `400`.
-
-| Sección | Tarifa por día |
+| Sección | Multa por día |
 | --- | ---: |
 | `INFANTIL` | $3 MXN |
 | `GENERAL` | $5 MXN |
 | `REFERENCIA` | $8 MXN |
 
-Tres días de atraso en Infantil dan `{"multaPorDia":3,"multaTotal":9}`. Biblioteca solo necesita la tarifa diaria, así que consulta con `dias=0`. Si Multas no responde, Biblioteca devuelve el libro sin el campo `multaPorDia`.
+Por ejemplo, `GET /multas?seccion=INFANTIL&dias=3` devuelve `multaPorDia: 3` y `multaTotal: 9`. Biblioteca le pide al servicio de Multas la tarifa y la muestra en `multaPorDia` al consultar los libros.
 
-## 4. Cómo correr el bot
+## Cómo correr el bot
 
-1. Abre una terminal de PowerShell en `bot/` con Java 21 y Maven disponibles.
-2. Copia `token.txt.example` como `token.txt` y pega el token de BotFather de `@Emilio4a_Bot`.
-3. Copia `credenciales.txt.example` como `credenciales.txt`. Escribe en una sola línea `usuario:contraseña` con las credenciales de la API que vas a usar. Ambos archivos reales están en `.gitignore`.
-4. Ejecuta estos comandos y deja abierta la terminal durante la prueba:
+1. Abre la carpeta `bot` en una terminal. Necesitas Java 21 y Maven.
+2. Copia `token.txt.example` a `token.txt` y escribe el token que te dio BotFather.
+3. Copia `credenciales.txt.example` a `credenciales.txt` y escribe el usuario y la contraseña de Biblioteca en una línea, con el formato `usuario:contraseña`. Git ignora los dos archivos que acabas de crear.
+4. Ejecuta estos comandos en PowerShell y deja abierta la terminal mientras usas el bot.
 
 ```powershell
 $env:API_URL = 'https://biblioteca-production-bdba7772.up.railway.app'
@@ -67,64 +57,19 @@ mvn package
 java -jar target/bot-1.0.0.jar
 ```
 
-| Comando | Qué hace |
-| --- | --- |
-| `/listar` | Muestra el catálogo |
-| `/buscar 1` | Busca el libro por ID |
-| `/autores` | Muestra los autores y los IDs de sus libros |
-| `/agregar Casa tomada \| GENERAL \| 3` | Crea un libro del autor 3 |
+Comandos que puedes mandar por Telegram:
 
-Si quieres probar los comandos en la terminal, agrega `--consola` después del nombre del JAR. Conserva `credenciales.txt`. Si quieres reservar `/agregar` a tu cuenta, configura `TELEGRAM_ADMIN_ID` con tu ID numérico de Telegram.
+- `/listar` muestra los libros.
+- `/buscar 1` busca el libro con ID 1.
+- `/autores` muestra los autores y sus libros.
+- `/agregar Bestiario | GENERAL | 3` registra un libro del autor 3.
 
-## 5. Pruebas y entrega
+## Pruebas
 
-Importa [la colección de Postman](pruebas/Biblioteca.postman_collection.json). Usa `apiUrl` y `multasUrl` para cambiar entre los servicios locales y Railway. Al probar el POST en Railway, reemplaza las credenciales de ejemplo por las de Railway.
-
-- **Postman.** Captura la lista, un libro por ID, el `404`, los libros de un autor y los tres POST con `401`, `401` y `201`. En una respuesta de Biblioteca debe verse `multaPorDia`.
-- **Telegram.** Captura las respuestas de `/listar`, `/buscar`, `/autores` y `/agregar`.
-- **Railway.** Captura los dos servicios en línea. Entrega en Classroom las dos URL, el usuario del bot, el enlace de tu repositorio y el documento con las capturas.
-
-## Si quieres ejecutarlo en tu equipo
-
-Instala Java 21, Maven y MySQL. Crea una base local de prueba con tu usuario administrador de MySQL:
-
-```sql
-CREATE DATABASE IF NOT EXISTS biblioteca CHARACTER SET utf8mb4;
-CREATE USER IF NOT EXISTS 'biblioteca'@'localhost' IDENTIFIED BY 'biblioteca-local';
-GRANT ALL PRIVILEGES ON biblioteca.* TO 'biblioteca'@'localhost';
-```
-
-Desde la raíz del proyecto, abre una terminal para Multas:
+En `pruebas/` está la [colección de Postman](pruebas/Biblioteca.postman_collection.json) y el archivo `verificar.mjs`. Puedes importar la colección en Postman o usar el script con Node.js 22 desde la raíz del proyecto.
 
 ```powershell
-mvn -f multas/pom.xml spring-boot:run
+node --env-file-if-exists=.env pruebas/verificar.mjs
 ```
 
-Abre otra terminal para Biblioteca:
-
-```powershell
-$env:DB_URL = 'jdbc:mysql://localhost:3306/biblioteca?allowPublicKeyRetrieval=true'
-$env:DB_USERNAME = 'biblioteca'
-$env:DB_PASSWORD = 'biblioteca-local'
-$env:API_USER = 'emilio'
-$env:API_PASSWORD = 'biblioteca-demo'
-$env:MULTAS_URL = 'http://localhost:8081'
-mvn -f biblioteca/pom.xml spring-boot:run
-```
-
-Biblioteca escucha en el puerto `8080` y Multas en el `8081`. Biblioteca crea las tablas y carga los datos de ejemplo al iniciar. Con Node.js 22 o superior ejecuta `node --env-file-if-exists=.env pruebas/verificar.mjs` desde la raíz. El script crea un libro en el entorno indicado, así que úsalo con tu base de prueba.
-
-## Si necesitas volver a desplegar en Railway
-
-Usa Railpack con Java 21 y `mvn -B -ntp package` como comando de compilación. Para Biblioteca usa el directorio raíz `/biblioteca` y el comando `java -jar target/biblioteca-1.0.0.jar`. Para Multas usa `/multas` y `java -jar target/multas-1.0.0.jar`.
-
-| Variable | Valor |
-| --- | --- |
-| `DB_URL` | `jdbc:mysql://${{MySQL.MYSQLHOST}}:${{MySQL.MYSQLPORT}}/${{MySQL.MYSQLDATABASE}}?allowPublicKeyRetrieval=true` |
-| `DB_USERNAME` | `${{MySQL.MYSQLUSER}}` |
-| `DB_PASSWORD` | `${{MySQL.MYSQLPASSWORD}}` |
-| `API_USER` y `API_PASSWORD` | Credenciales de demostración de Biblioteca |
-| `MULTAS_URL` | `http://${{multas.RAILWAY_PRIVATE_DOMAIN}}:8080` |
-| `PORT` | `8080` en Biblioteca y Multas |
-
-[Configuración de Java en Railpack](https://railpack.com/languages/java) · [Variables en Railway](https://docs.railway.com/variables)
+Si necesitas cambiar las URLs o las credenciales que usa el script, copia `.env.example` a `.env` y ajusta sus valores. La prueba de POST registra un libro en la base que estés usando.
